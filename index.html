@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bobby Kumar // Aerospace Engineering Portfolio</title>
+    <meta
+      name="description"
+      content="Bobby Kumar — NIT Delhi Aerospace Engineering portfolio featuring custom UAV airframes, multi-part CAD assemblies, aerodynamics research, and interactive 3D quadcopter viewport."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Full-Viewport Fixed 3D WebGL Aerospace CAD Canvas -->
+    <canvas id="viewport-canvas" aria-label="Interactive 3D Quadcopter Aerospace Viewport"></canvas>
+
+    <!-- Subtle Atmospheric Vignette & CAD Crosshair Corner Accents -->
+    <div class="viewport-vignette" aria-hidden="true"></div>
+
+    <!-- Fixed HUD Stage Overlaid Across 3D Canvas -->
+    <div id="hud-stage">
+      <!-- Live SVG Overlay for Dashed Leader Lines & Subsystem Connectors -->
+      <svg id="hud-leader-svg" aria-hidden="true">
+        <defs>
+          <marker id="dot-orange" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+            <circle cx="4" cy="4" r="3" fill="#FF5A1F" />
+          </marker>
+          <marker id="dot-cyan" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6">
+            <circle cx="4" cy="4" r="3" fill="#38BDF8" />
+          </marker>
+        </defs>
+        <g id="leader-airframe" opacity="0">
+          <polyline id="leader-airframe-line" class="hud-leader-line hud-leader-line--orange" points="0,0 0,0" marker-end="url(#dot-orange)" />
+          <circle id="leader-airframe-reticle" class="hud-target-ring" cx="0" cy="0" r="11" />
+        </g>
+        <g id="leader-aero" opacity="0">
+          <polyline id="leader-aero-line" class="hud-leader-line hud-leader-line--cyan" points="0,0 0,0" marker-end="url(#dot-cyan)" />
+          <circle id="leader-aero-reticle" class="hud-target-ring hud-target-ring--cyan" cx="0" cy="0" r="11" />
+        </g>
+        <g id="leader-subsystems"></g>
+      </svg>
+
+      <!-- Persistent Minimal Top Bar -->
+      <header class="hud-topbar" data-interactive="true">
+        <button class="brand-lockup" id="btn-brand-home" type="button">
+          <span class="brand-pulse" aria-hidden="true"></span>
+          <span class="brand-text">BOBBY KUMAR // AERO</span>
+        </button>
+
+        <nav class="hud-nav" aria-label="Flight Phase Navigation">
+          <a href="#hover" class="nav-anchor is-active" data-phase="0">00 HOVER</a>
+          <a href="#airframe" class="nav-anchor" data-phase="1">01 AIRFRAME</a>
+          <a href="#aerodynamics" class="nav-anchor" data-phase="2">02 AERODYNAMICS</a>
+          <a href="#exploded-cad" class="nav-anchor" data-phase="3">03 EXPLODED CAD</a>
+          <a href="#avionics" class="nav-anchor" data-phase="4">04 AVIONICS</a>
+          <a href="#leadership" class="nav-anchor" data-phase="5">05 LEADERSHIP</a>
+          <a href="#comms" class="nav-anchor" data-phase="6">06 COMMS</a>
+        </nav>
+
+        <button class="nav-mobile-pill" id="btn-mobile-nav" type="button" aria-expanded="false">
+          <span id="mobile-phase-label">00 HOVER</span>
+          <span class="pill-caret">▾</span>
+        </button>
+      </header>
+
+      <!-- Mobile Compact Jump Drawer -->
+      <div class="mobile-nav-drawer" id="mobile-nav-drawer" data-interactive="true" hidden></div>
+
+      <!-- Right-Edge Vertical Altitude / Scroll Phase Gauge -->
+      <aside class="altitude-gauge" aria-label="Flight Progress Gauge" data-interactive="true">
+        <div class="gauge-readout">
+          <span class="gauge-k">SCROLL</span>
+          <span class="gauge-v" id="gauge-pct">00%</span>
+        </div>
+        <div class="gauge-track" id="gauge-track">
+          <div class="gauge-fill" id="gauge-fill"></div>
+          <div class="gauge-thumb" id="gauge-thumb"></div>
+          <div class="gauge-ticks" id="gauge-ticks"></div>
+        </div>
+        <div class="gauge-telemetry">
+          <span>EXP <strong id="gauge-explode">0%</strong></span>
+          <span>PITCH <strong id="gauge-pitch">+12°</strong></span>
+        </div>
+      </aside>
+
+      <!-- Manual Viewport Controls (Bottom Corner) -->
+      <div class="viewport-controls" data-interactive="true">
+        <button class="ctrl-btn" id="btn-toggle-explode" type="button" aria-pressed="false">
+          <span class="ctrl-dot"></span>
+          <span>Explode / Assemble</span>
+          <span class="ctrl-state" id="state-explode">ASSEMBLED</span>
+        </button>
+        <button class="ctrl-btn" id="btn-toggle-wireframe" type="button" aria-pressed="false">
+          <span class="ctrl-dot ctrl-dot--cyan"></span>
+          <span>Wireframe / Shaded</span>
+          <span class="ctrl-state" id="state-wireframe">SHADED</span>
+        </button>
+        <button class="ctrl-btn ctrl-btn--sync" id="btn-sync-scroll" type="button" hidden>
+          <span>Sync Scroll</span>
+        </button>
+      </div>
+
+      <!-- WAYPOINT 0: [0% - 15%] HERO — ASSEMBLED HOVER -->
+      <section class="hud-section hud-section--hero" data-section="0" aria-labelledby="hero-title">
+        <div class="hud-hero-block" data-interactive="true">
+          <p class="mono-tag">NIT DELHI • B.TECH AEROSPACE ENGINEERING • 28.81°N, 77.13°E</p>
+          <h1 class="hero-headline" id="hero-title">Bobby Kumar</h1>
+          <p class="hero-subhead">
+            Engineering custom UAV airframes, high-fidelity multi-part CAD assemblies, and researching GPS-denied autonomous flight.
+          </p>
+
+          <div class="telemetry-strip" role="list" aria-label="Key Highlights">
+            <span class="telemetry-chip" role="listitem">NIDAR 2025 IGNITE PRIZE (₹1 LAKH)</span>
+            <span class="telemetry-sep" aria-hidden="true">|</span>
+            <span class="telemetry-chip" role="listitem">50+ PART CAD ASSEMBLIES</span>
+            <span class="telemetry-sep" aria-hidden="true">|</span>
+            <span class="telemetry-chip" role="listitem">CGPA 7.36 / 10</span>
+          </div>
+
+          <div class="hero-ctas">
+            <button class="btn-primary" id="btn-initiate-flight" type="button">
+              <span>Initiate Scroll Flight</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="btn-outline" id="btn-open-resume" type="button">
+              <span>Resume</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WAYPOINT 1: [15% - 32%] AIRFRAME FOCUS — NIDAR 2025 -->
+      <section class="hud-section hud-section--right" data-section="1" aria-labelledby="airframe-title">
+        <article class="hud-panel hud-panel--orange-accent" id="panel-airframe" data-interactive="true">
+          <div class="panel-meta">
+            <span class="hud-badge hud-badge--orange">HONOR // NATIONAL AWARD</span>
+            <span class="mono-code">SYS_01 // CHASSIS + PAYLOAD</span>
+          </div>
+          <h2 class="panel-title" id="airframe-title">IGNITE Prize Winner — NIDAR 2025 (₹1 Lakh INR)</h2>
+          <p class="panel-project">Project: <strong>Disaster Management Drone Development</strong></p>
+          <p class="panel-body">
+            Engineered custom airframes for two distinct platforms—a <strong>Surveillance Variant</strong> and a <strong>Logistics Variant</strong>. Optimized structural geometry for high payload-to-weight ratios, rapid disaster-zone deployment, real-time situational awareness, and delivery integration.
+          </p>
+          <div class="media-slot" data-slot="nidar"></div>
+        </article>
+      </section>
+
+      <!-- WAYPOINT 2: [32% - 48%] ROTORS & FLOW FIELD — SPORTS AERODYNAMICS -->
+      <section class="hud-section hud-section--left" data-section="2" aria-labelledby="aero-title">
+        <article class="hud-panel hud-panel--cyan-accent" id="panel-aero" data-interactive="true">
+          <div class="panel-meta">
+            <span class="hud-badge hud-badge--cyan">RESEARCH // ONGOING</span>
+            <span class="mono-code">SYS_02 // FLOW FIELD</span>
+          </div>
+          <h2 class="panel-title" id="aero-title">Sports Aerodynamics Analysis</h2>
+          <p class="panel-body">
+            Investigating aerodynamic flow behavior around sports projectiles (cricket balls and golf balls), analyzing the effects of spin rate, diameter, cricket-ball seam orientation, and golf-ball dimple geometry on boundary layers and drag/lift performance.
+          </p>
+          <div class="aero-metrics-row">
+            <div class="mini-stat">
+              <span class="mini-k">REGIME</span>
+              <span class="mini-v">BOUNDARY LAYER</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-k">VARIABLES</span>
+              <span class="mini-v">SPIN • SEAM • DIMPLES</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-k">OUTPUT</span>
+              <span class="mini-v">Cd / Cl PERFORMANCE</span>
+            </div>
+          </div>
+          <div class="media-slot" data-slot="cfd"></div>
+        </article>
+      </section>
+
+      <!-- WAYPOINT 3: [48% - 66%] FULL CAD EXPLODED VIEW — VERTICAL STEAM ENGINE -->
+      <section class="hud-section hud-section--split" data-section="3" aria-labelledby="cad-title">
+        <article class="hud-panel hud-panel--split-left hud-panel--cyan-accent" data-interactive="true">
+          <div class="panel-meta">
+            <span class="hud-badge hud-badge--cyan">MECHANICAL CAD // 50+ COMPONENTS</span>
+            <span class="mono-code">SYS_03 // EXPLODED TWIN</span>
+          </div>
+          <h2 class="panel-title" id="cad-title">Vertical Steam Engine: 2D to 3D CAD Modeling</h2>
+          <p class="panel-body">
+            Translated complex 2D engineering blueprints into a complete 3D digital twin in <strong>Autodesk Inventor</strong>—modeled 50+ individual mechanical parts and executed full multi-part assembly for mechanical clearance, fitment, and functional integrity.
+          </p>
+        </article>
+
+        <aside class="hud-panel hud-panel--split-right" data-interactive="true">
+          <div class="panel-meta">
+            <span class="mono-code">ASSEMBLY VERIFICATION</span>
+            <span class="mono-code text-cyan">STATUS // VALIDATED</span>
+          </div>
+          <ul class="cad-spec-list">
+            <li><span>TOOLING</span><strong>Autodesk Inventor (.IPT / .IAM)</strong></li>
+            <li><span>PART COUNT</span><strong>50+ Modeled Components</strong></li>
+            <li><span>ANALYSIS</span><strong>Mechanical Clearance &amp; Fitment</strong></li>
+            <li><span>WORKFLOW</span><strong>2D Technical Blueprint → 3D Twin</strong></li>
+          </ul>
+          <div class="media-slot" data-slot="steamEngine"></div>
+        </aside>
+      </section>
+
+      <!-- WAYPOINT 4: [66% - 82%] SUBSYSTEM CALLOUTS — TECHNICAL SKILLS & EDUCATION -->
+      <section class="hud-section hud-section--avionics" data-section="4" aria-label="Technical Skills and Education">
+        <!-- Dynamic 3D-Projected Subsystem Callout Pins -->
+        <div class="callout-layer" id="subsystem-callouts"></div>
+
+        <!-- Mobile/Compact Fallback Skill Selector Strip (shown <= 768px) -->
+        <div class="mobile-subsystem-strip" id="mobile-subsystem-strip" data-interactive="true"></div>
+
+        <!-- Compact Education Track at Lower Edge -->
+        <div class="education-track" data-interactive="true">
+          <div class="edu-primary">
+            <div class="edu-header">
+              <span class="hud-badge hud-badge--orange">EDUCATION // NIT DELHI</span>
+              <span class="edu-cgpa">CGPA: 7.36 / 10.0 <small>(till 4th Sem)</small></span>
+            </div>
+            <div class="edu-title-row">
+              <h3>National Institute of Technology Delhi (NIT Delhi)</h3>
+              <span class="edu-years">B.Tech Aerospace Engineering (2024–Present)</span>
+            </div>
+            <p class="edu-coursework">
+              <strong>Key coursework:</strong> Fluid Dynamics, Thermodynamics, Aerodynamics, Materials Science, Engineering Graphics, Calculus &amp; Differential Equations.
+            </p>
+          </div>
+          <div class="edu-secondary">
+            <span class="edu-prev-label">EARLIER ACADEMIC RECORD</span>
+            <div class="edu-prev-row">Class XII (CBSE, 2023) — <strong>81.6%</strong></div>
+            <div class="edu-prev-row">Class X (CBSE, 2021) — <strong>89.4%</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WAYPOINT 5: [82% - 93%] REASSEMBLY FLIGHT — LEADERSHIP & WORKSHOPS -->
+      <section class="hud-section hud-section--leadership" data-section="5" aria-label="Leadership and Workshops">
+        <div class="mission-logs-row" id="mission-logs-container"></div>
+      </section>
+
+      <!-- WAYPOINT 6: [93% - 100%] FINAL HOVER — ESTABLISH COMMS -->
+      <section class="hud-section hud-section--comms" data-section="6" aria-labelledby="comms-title">
+        <div class="comms-console" data-interactive="true">
+          <div class="orbit-hint">
+            <span class="orbit-dot" aria-hidden="true"></span>
+            <span>DRAG VIEWPORT TO ORBIT UAV // LIVE 3D HOVER</span>
+          </div>
+
+          <div class="comms-avatar-wrap" id="comms-avatar-wrap">
+            <div class="avatar-ring">
+              <div class="avatar-placeholder" id="avatar-placeholder">
+                <span class="avatar-initials">BK</span>
+              </div>
+            </div>
+            <span class="avatar-caption">[SWAP IMAGE: Bobby Portrait]</span>
+          </div>
+
+          <h2 class="comms-headline" id="comms-title">LET'S BUILD SOMETHING THAT FLIES.</h2>
+          <p class="comms-sub">
+            Open to UAV airframe engineering, CAD/CFD research collaborations, and autonomous flight internships.
+          </p>
+
+          <div class="comms-actions">
+            <div class="email-copy-box">
+              <a href="mailto:Bokumar40@gmail.com" class="email-link">Bokumar40@gmail.com</a>
+              <button class="copy-btn" id="btn-copy-email" type="button">
+                <span id="copy-label">COPY</span>
+              </button>
+            </div>
+            <a
+              href="https://www.linkedin.com/in/bobby-kumar-aerospace-placeholder/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-outline btn-linkedin"
+              id="link-linkedin"
+            >
+              <span>LinkedIn Profile</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Scroll Track Providing Native 0.0 -> 1.0 Scroll Range -->
+    <main id="scroll-track" aria-hidden="true">
+      <div id="hover" class="scroll-anchor" style="top: 0%"></div>
+      <div id="airframe" class="scroll-anchor" style="top: 23.5%"></div>
+      <div id="aerodynamics" class="scroll-anchor" style="top: 40%"></div>
+      <div id="exploded-cad" class="scroll-anchor" style="top: 57%"></div>
+      <div id="avionics" class="scroll-anchor" style="top: 74%"></div>
+      <div id="leadership" class="scroll-anchor" style="top: 87.5%"></div>
+      <div id="comms" class="scroll-anchor" style="top: 98.5%"></div>
+    </main>
+
+    <!-- Aerospace Resume / Dossier Modal -->
+    <div class="modal-backdrop" id="resume-modal" role="dialog" aria-modal="true" aria-labelledby="resume-modal-title" hidden>
+      <div class="resume-sheet">
+        <div class="resume-sheet-header">
+          <div>
+            <span class="mono-code text-orange">DOSSIER // CURRICULUM VITAE</span>
+            <h2 id="resume-modal-title">Bobby Kumar — Aerospace Engineering</h2>
+          </div>
+          <div class="resume-sheet-actions">
+            <button class="btn-primary btn-sm" id="btn-print-resume" type="button">Print / Save PDF</button>
+            <button class="btn-outline btn-sm" id="btn-close-resume" type="button" aria-label="Close Resume">Close ✕</button>
+          </div>
+        </div>
+        <div class="resume-sheet-body" id="resume-sheet-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
